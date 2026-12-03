@@ -150,13 +150,55 @@
         .admin-title i {
             color: #12b8c5;
         }
+
+        @media (max-width: 768px) {
+            .admin-main-container {
+                padding: 15px !important;
+                margin: 10px auto !important;
+                border-radius: 12px !important;
+            }
+
+            .admin-header-bar {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .admin-header-bar h1 {
+                font-size: 18px !important;
+            }
+
+            .admin-nav {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                padding: 10px;
+                margin-bottom: 18px;
+            }
+
+            .admin-nav button {
+                padding: 10px 8px;
+                font-size: 13px;
+                width: 100%;
+            }
+
+            .mcq-options-grid {
+                grid-template-columns: 1fr !important;
+            }
+
+            table th,
+            table td {
+                padding: 10px 8px;
+                font-size: 13px;
+                white-space: nowrap;
+            }
+        }
     </style>
 </head>
 
 <body class="dashboard-body" style="background:#f0f4f8;">
-    <div class="container"
+    <div class="container admin-main-container"
         style="padding:30px; max-width:900px; margin:40px auto; background:#fff; border-radius:15px; box-shadow:0 10px 30px rgba(0,0,0,0.08);">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px;">
+        <div class="admin-header-bar" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px;">
             <h1
                 style="color:var(--primary-color); font-weight:900; font-size:24px; display:flex; align-items:center; gap:10px;">
                 <img src="logo.png" alt="Logo" style="width:40px; height:40px; border-radius:50%;">
@@ -327,12 +369,12 @@
                     <input type="datetime-local" id="ex-end" required>
                 </div>
                 <div id="dynamic-questions-container"></div>
-                <div style="display:flex; gap:10px; margin-top:10px;">
-                    <button type="button" onclick="addQuestionField('mcq')" class="btn-primary" style="flex:1;">+ اختيار
+                <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
+                    <button type="button" onclick="addQuestionField('mcq')" class="btn-primary" style="flex:1; min-width:140px;">+ اختيار
                         من متعدد</button>
-                    <button type="button" onclick="addQuestionField('tf')" class="btn-primary" style="flex:1;">+
+                    <button type="button" onclick="addQuestionField('tf')" class="btn-primary" style="flex:1; min-width:140px;">+
                         صح/خطأ</button>
-                    <button type="button" onclick="addQuestionField('essay')" class="btn-primary" style="flex:1;">+
+                    <button type="button" onclick="addQuestionField('essay')" class="btn-primary" style="flex:1; min-width:140px;">+
                         مقالي</button>
                 </div>
                 <button type="submit" class="btn-primary w-100 mt-20">نشر الامتحان</button>
@@ -346,7 +388,9 @@
 
         <div id="tab-results" class="admin-section">
             <h2>سجل حلول الطلاب</h2>
-            <table id="table-submitted-exams"></table>
+            <div style="overflow-x:auto;">
+                <table id="table-submitted-exams"></table>
+            </div>
         </div>
 
         <div id="tab-links" class="admin-section">
@@ -1131,16 +1175,43 @@
             }
         }
 
+        let qFieldCounter = 0;
         function addQuestionField(type) {
             let container = document.getElementById('dynamic-questions-container');
+            let qId = ++qFieldCounter;
             let qDiv = document.createElement('div');
             qDiv.className = 'q-block';
             qDiv.dataset.type = type;
+            qDiv.dataset.qid = qId;
             qDiv.style.cssText = "background:#f8fafc; border:1px solid #e0e6ed; padding:15px; border-radius:10px; position:relative; margin-top:10px;";
-            qDiv.innerHTML = `<button type="button" onclick="this.parentElement.remove()" style="position:absolute; top:5px; left:5px;">X</button>`;
-            if (type === 'mcq') qDiv.innerHTML += `<input type="text" class="q-text" placeholder="السؤال" style="width:100%;"><div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:5px;"><input type="text" class="q-opt" placeholder="الصح"><input type="text" class="q-opt" placeholder="2"><input type="text" class="q-opt" placeholder="3"><input type="text" class="q-opt" placeholder="4"></div>`;
-            else if (type === 'tf') qDiv.innerHTML += `<input type="text" class="q-text" placeholder="العبارة" style="width:100%;"><select class="q-tf-answer"><option value="true">صح</option><option value="false">خطأ</option></select>`;
-            else qDiv.innerHTML += `<input type="text" class="q-text" placeholder="السؤال" style="width:100%;">`;
+            qDiv.innerHTML = `<button type="button" onclick="this.parentElement.remove()" style="position:absolute; top:8px; left:8px; background:#f44336; color:#fff; border:none; border-radius:6px; width:26px; height:26px; cursor:pointer; font-weight:bold;">X</button>`;
+            if (type === 'mcq') {
+                qDiv.innerHTML += `
+                    <input type="text" class="q-text" placeholder="السؤال (اختيار من متعدد)" required style="width:100%; padding-left:35px;">
+                    <div style="font-size:13px; color:#12b8c5; font-weight:800; margin-top:8px;">حدد الدائرة بجانب الإجابة الصحيحة:</div>
+                    <div class="mcq-options-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
+                        ${[0, 1, 2, 3].map(i => `
+                            <div style="display:flex; align-items:center; gap:8px; background:#fff; padding:6px 10px; border-radius:8px; border:1px solid #dce4ec;">
+                                <input type="radio" name="correct_opt_${qId}" value="${i}" ${i === 0 ? 'checked' : ''} style="width:18px; height:18px; cursor:pointer; accent-color:#4caf50; flex-shrink:0;" title="تحديد كإجابة صحيحة">
+                                <input type="text" class="q-opt" placeholder="الخيار ${i + 1}" required style="border:none; background:transparent; padding:6px; width:100%;">
+                            </div>
+                        `).join('')}
+                    </div>`;
+            } else if (type === 'tf') {
+                qDiv.innerHTML += `
+                    <input type="text" class="q-text" placeholder="العبارة (صح أو خطأ)" required style="width:100%; padding-left:35px;">
+                    <div style="margin-top:8px; display:flex; align-items:center; gap:10px;">
+                        <label style="font-size:13px; font-weight:800; color:#12b8c5; margin:0; white-space:nowrap;">الإجابة الصحيحة:</label>
+                        <select class="q-tf-answer" style="padding:8px 12px;">
+                            <option value="true">صح</option>
+                            <option value="false">خطأ</option>
+                        </select>
+                    </div>`;
+            } else {
+                qDiv.innerHTML += `
+                    <input type="text" class="q-text" placeholder="السؤال المقالي" required style="width:100%; padding-left:35px;">
+                    <input type="text" class="q-essay-answer" placeholder="الإجابة النموذجية (اختياري - للتصحيح التلقائي)" style="width:100%; margin-top:8px;">`;
+            }
             container.appendChild(qDiv);
         }
 
@@ -1150,10 +1221,37 @@
                 let qs = [];
                 document.querySelectorAll('.q-block').forEach(b => {
                     let t = b.dataset.type;
-                    if (t === 'mcq') qs.push({ type: 'mcq', text: b.querySelector('.q-text').value, options: Array.from(b.querySelectorAll('.q-opt')).map(i => i.value) });
-                    else if (t === 'tf') qs.push({ type: 'tf', text: b.querySelector('.q-text').value, answer: b.querySelector('.q-tf-answer').value });
-                    else qs.push({ type: 'essay', text: b.querySelector('.q-text').value });
+                    if (t === 'mcq') {
+                        let opts = Array.from(b.querySelectorAll('.q-opt')).map(i => i.value.trim());
+                        let checkedRadio = b.querySelector('input[type="radio"]:checked');
+                        let correctIdx = checkedRadio ? parseInt(checkedRadio.value, 10) : 0;
+                        qs.push({
+                            type: 'mcq',
+                            text: b.querySelector('.q-text').value.trim(),
+                            options: opts,
+                            correctIndex: correctIdx,
+                            answer: opts[correctIdx] || opts[0] || ''
+                        });
+                    } else if (t === 'tf') {
+                        qs.push({
+                            type: 'tf',
+                            text: b.querySelector('.q-text').value.trim(),
+                            answer: b.querySelector('.q-tf-answer').value
+                        });
+                    } else {
+                        let essayAnsEl = b.querySelector('.q-essay-answer');
+                        qs.push({
+                            type: 'essay',
+                            text: b.querySelector('.q-text').value.trim(),
+                            answer: essayAnsEl ? essayAnsEl.value.trim() : ''
+                        });
+                    }
                 });
+
+                if (qs.length === 0) {
+                    alert('الرجاء إضافة سؤال واحد على الأقل قبل نشر الامتحان.');
+                    return;
+                }
 
                 let exType = document.getElementById('ex-type').value;
                 let tName = exType === 'exam' ? 'امتحان' : 'اختبار قصير';
@@ -1178,6 +1276,7 @@
                 alert('تم نشر الامتحان بنجاح!');
                 e.target.reset();
                 document.getElementById('dynamic-questions-container').innerHTML = '';
+                if (window.renderTables) window.renderTables();
             } catch (err) {
                 alert('خطأ في نشر الامتحان');
             }
@@ -1206,14 +1305,19 @@
                 let q = qList[i] || {};
                 let qText = q.text || (typeof q === 'string' ? q : 'سؤال محذوف/غير معروف');
                 let aText = ansObj[i] || 'لم تتم الإجابة';
+                let correctAns = q.answer || (q.options && q.options[q.correctIndex || 0]) || '';
+                let displayCorrect = correctAns === 'true' ? 'صح' : (correctAns === 'false' ? 'خطأ' : correctAns);
+                let displayStudent = aText === 'true' ? 'صح' : (aText === 'false' ? 'خطأ' : aText);
+                let isAutoMatch = correctAns && String(aText).trim().toLowerCase() === String(correctAns).trim().toLowerCase();
 
                 answersHtml += `
                 <div style="margin-top:15px; border-bottom:1px solid #eee; padding-bottom:15px; background:#f9fbff; padding:15px; border-radius:10px;">
                     <p style="font-weight:bold; color:var(--text-dark); margin-bottom:10px;"><b style="color:var(--primary-color);">السؤال ${i + 1}:</b> ${qText}</p>
-                    <p style="margin-bottom:10px; font-weight:bold;"><b>الإجابة:</b> <span style="color:#e91e63;">${aText}</span></p>
+                    <p style="margin-bottom:6px; font-weight:bold;"><b>إجابة الطالب:</b> <span style="color:${isAutoMatch ? '#4caf50' : '#e91e63'};">${displayStudent}</span></p>
+                    ${displayCorrect ? `<p style="margin-bottom:10px; font-weight:bold; font-size:14px;"><b>الإجابة الصحيحة:</b> <span style="color:#12b8c5;">${displayCorrect}</span></p>` : ''}
                     <div style="display:flex; gap:15px; margin-top:10px; padding-top:10px; border-top:1px dashed #ccc;">
-                        <label style="cursor:pointer; font-weight:bold; color:#4caf50;"><input type="radio" name="grad_q${i}" value="1"> صح</label>
-                        <label style="cursor:pointer; font-weight:bold; color:#f44336;"><input type="radio" name="grad_q${i}" value="0"> خطأ</label>
+                        <label style="cursor:pointer; font-weight:bold; color:#4caf50;"><input type="radio" name="grad_q${i}" value="1" ${isAutoMatch ? 'checked' : ''}> صح</label>
+                        <label style="cursor:pointer; font-weight:bold; color:#f44336;"><input type="radio" name="grad_q${i}" value="0" ${correctAns && !isAutoMatch ? 'checked' : ''}> خطأ</label>
                     </div>
                 </div>`;
             }

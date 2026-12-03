@@ -75,7 +75,7 @@ window.forceFakeData = function () {
         exams.push({
             id: 201, grade: '10', title: 'امتحان تجريبي شامل (للتقييم)', durationMinutes: 60, type: 'exam', typeName: 'امتحان نهائي',
             questionsList: [
-                { type: 'mcq', text: 'ما هي أهمية بناء بنية تحتية قوية للبرمجيات؟', options: ['تسهيل التوسع مستقبلاً', 'زيادة الألوان بالموقع', 'تقليل سرعة النت', 'لا شيء مما سبق'] },
+                { type: 'mcq', text: 'ما هي أهمية بناء بنية تحتية قوية للبرمجيات؟', options: ['تسهيل التوسع مستقبلاً', 'زيادة الألوان بالموقع', 'تقليل سرعة النت', 'لا شيء مما سبق'], answer: 'تسهيل التوسع مستقبلاً', correctIndex: 0 },
                 { type: 'tf', text: 'الجافاسكريبت هي لغة برمجة تعمل على الخوادم والمتصفحات معاً.', answer: 'true' },
                 { type: 'essay', text: 'اشرح باختصار كيف تعمل أنظمة إدارة قواعد البيانات العلائقية.' }
             ]
@@ -843,8 +843,9 @@ window.submitExam = async function (title) {
             if (q.type === 'mcq') {
                 let optionsHtml = '';
                 let shuffledOpts = [...q.options].sort(() => Math.random() - 0.5);
-                shuffledOpts.forEach((opt, optIdx) => {
-                    optionsHtml += `<label class="quiz-option"><input type="radio" name="qans_${idx}" value="${opt}"> <span class="custom-radio"></span> ${opt}</label>`;
+                shuffledOpts.forEach((opt) => {
+                    let safeOpt = String(opt).replace(/"/g, '&quot;');
+                    optionsHtml += `<label class="quiz-option"><input type="radio" name="qans_${idx}" value="${safeOpt}"> <span class="custom-radio"></span> <span>${opt}</span></label>`;
                 });
                 innerHtml = `<div style="display:flex; flex-direction:column; gap:12px;">${optionsHtml}</div>`;
             } else if (q.type === 'tf') {
@@ -874,17 +875,17 @@ window.submitExam = async function (title) {
     }
 
     modal.innerHTML = `
-        <div style="background:#fff; width:90%; max-width:700px; border-radius:25px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.3); transform:translateY(30px); transition:0.4s; display:flex; flex-direction:column; max-height:90vh;">
-            <div style="background:linear-gradient(135deg, #12b8c5, #1e3c72); padding:30px; text-align:center; color:#fff; position:relative;">
-                <i class="fas fa-times" onclick="closeQuizSystem()" style="position:absolute; top:20px; right:20px; font-size:24px; cursor:pointer; opacity:0.8; transition:0.3s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8"></i>
-                <h2 style="margin:0; font-weight:900; font-size:28px;">${title}</h2>
-                <div style="margin-top:10px; font-size:16px; opacity:0.9;"><i class="fas fa-clock"></i> الوقت المتبقي: <span id="quiz-timer">${currentExam.durationMinutes || 15}:00</span></div>
+        <div class="quiz-modal-card" style="background:#fff; width:94%; max-width:700px; border-radius:22px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.3); transform:translateY(30px); transition:0.4s; display:flex; flex-direction:column; max-height:92vh;">
+            <div class="quiz-modal-header" style="background:linear-gradient(135deg, #12b8c5, #1e3c72); padding:22px 20px; text-align:center; color:#fff; position:relative;">
+                <i class="fas fa-times" onclick="closeQuizSystem()" style="position:absolute; top:16px; right:16px; font-size:22px; cursor:pointer; opacity:0.85; transition:0.3s; padding:5px;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.85"></i>
+                <h2 style="margin:0; font-weight:900; font-size:clamp(20px, 4.5vw, 28px); padding:0 28px;">${title}</h2>
+                <div style="margin-top:8px; font-size:15px; opacity:0.95;"><i class="fas fa-clock"></i> الوقت المتبقي: <span id="quiz-timer">${currentExam.durationMinutes || 15}:00</span></div>
             </div>
-            <div style="padding:40px 30px; overflow-y:auto; background:#f4f7fa; flex:1;">
+            <div id="quiz-modal-body" style="padding:22px 18px; overflow-y:auto; background:#f4f7fa; flex:1;">
                 ${questionsHtml}
             </div>
-            <div style="padding:20px 30px; background:#fff; border-top:1px solid #eee; text-align:left;">
-                <button onclick="window.finishQuiz(this.dataset.title)" data-title="${title.replace(/"/g, '&quot;')}" class="btn-primary" style="background:linear-gradient(135deg, #4caf50, #2e7d32); width:100%; font-size:22px; padding:15px;">تسليم الإجابات وإغلاق <i class="fas fa-paper-plane"></i></button>
+            <div id="quiz-modal-footer" style="padding:15px 18px; background:#fff; border-top:1px solid #eee; text-align:center;">
+                <button onclick="window.finishQuiz(this.dataset.title)" data-title="${title.replace(/"/g, '&quot;')}" class="btn-primary" style="background:linear-gradient(135deg, #4caf50, #2e7d32); width:100%; max-width:100%; font-size:clamp(16px, 4vw, 20px); padding:14px; margin:0;">تسليم الإجابات وعرض النتيجة <i class="fas fa-paper-plane"></i></button>
             </div>
         </div>
     `;
@@ -893,13 +894,17 @@ window.submitExam = async function (title) {
         let st = document.createElement('style');
         st.id = 'quiz-dynamic-styles';
         st.innerHTML = `
-            .quiz-option { display:flex; align-items:center; gap:15px; cursor:pointer; padding:15px; border-radius:10px; border:1px solid #eeeeee; transition:0.3s; font-weight:600; color:#6a7c92; background:#fafafa; }
-            .quiz-option:hover { background:#f4f7fa; border-color:#cwd; }
+            .quiz-option { display:flex; align-items:center; gap:12px; cursor:pointer; padding:13px 14px; border-radius:10px; border:1px solid #eeeeee; transition:0.3s; font-weight:600; color:#6a7c92; background:#fafafa; font-size:15px; }
+            .quiz-option:hover { background:#f4f7fa; border-color:#12b8c5; }
             .quiz-option input { display:none; }
-            .custom-radio { width:24px; height:24px; border:2px solid #ccc; border-radius:50%; display:inline-block; position:relative; }
+            .custom-radio { width:22px; height:22px; min-width:22px; border:2px solid #ccc; border-radius:50%; display:inline-block; position:relative; }
             .quiz-option input:checked + .custom-radio { border-color:#12b8c5; background:#12b8c5; }
-            .quiz-option input:checked + .custom-radio::after { content:''; position:absolute; top:6px; left:6px; width:8px; height:8px; background:#fff; border-radius:50%; }
+            .quiz-option input:checked + .custom-radio::after { content:''; position:absolute; top:5px; left:5px; width:8px; height:8px; background:#fff; border-radius:50%; }
             .quiz-option input:checked ~ span { color:#12b8c5; font-weight:800; }
+            @media (max-width: 576px) {
+                .question-block { padding: 16px !important; margin-bottom: 14px !important; }
+                .question-block h3 { font-size: 16px !important; margin-bottom: 14px !important; }
+            }
         `;
         document.head.appendChild(st);
     }
@@ -922,50 +927,168 @@ window.closeQuizSystem = function () {
     }
 }
 
-window.finishQuiz = function (title) {
+function normalizeQuizText(str) {
+    return String(str || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/\s+/g, ' ');
+}
+
+window.finishQuiz = async function (title) {
     let user = JSON.parse(localStorage.getItem('spedia_currentUser'));
     if (!user) return;
 
     let allExams = JSON.parse(localStorage.getItem('spedia_exams') || '[]');
+    if ((!allExams || !allExams.length) && window.fsData && window.fsData.getAllExams) {
+        try { allExams = await window.fsData.getAllExams(); } catch (e) { }
+    }
     let currentExam = allExams.find(ex => ex.title === title);
     let answers = {};
-    if (currentExam && currentExam.questionsList) {
-        currentExam.questionsList.forEach((q, idx) => {
-            if (q.type === 'essay' || typeof q === 'string') {
-                let ta = document.getElementById(`qans_${idx}`);
-                answers[idx] = ta ? ta.value : '';
+    let qList = (currentExam && currentExam.questionsList) ? currentExam.questionsList : [];
+
+    let totalQuestions = qList.length;
+    let correctCount = 0;
+    let hasManualEssay = false;
+    let breakdownHtml = '';
+
+    qList.forEach((q, idx) => {
+        let studentAns = '';
+        if (q.type === 'essay' || typeof q === 'string') {
+            let ta = document.getElementById(`qans_${idx}`);
+            studentAns = ta ? ta.value.trim() : '';
+        } else {
+            let checked = document.querySelector(`input[name="qans_${idx}"]:checked`);
+            studentAns = checked ? checked.value.trim() : '';
+        }
+        answers[idx] = studentAns;
+
+        let qText = typeof q === 'string' ? q : (q.text || '');
+        let correctAns = '';
+        let isCorrect = false;
+        let isManual = false;
+
+        if (q.type === 'mcq') {
+            correctAns = q.answer || (q.options && q.options[q.correctIndex || 0]) || '';
+            isCorrect = studentAns !== '' && normalizeQuizText(studentAns) === normalizeQuizText(correctAns);
+            if (isCorrect) correctCount++;
+        } else if (q.type === 'tf') {
+            correctAns = String(q.answer || '');
+            isCorrect = studentAns !== '' && studentAns === correctAns;
+            if (isCorrect) correctCount++;
+        } else {
+            correctAns = (typeof q === 'object' && q.answer) ? q.answer.trim() : '';
+            if (correctAns !== '') {
+                isCorrect = studentAns !== '' && normalizeQuizText(studentAns) === normalizeQuizText(correctAns);
+                if (isCorrect) correctCount++;
             } else {
-                let checked = document.querySelector(`input[name="qans_${idx}"]:checked`);
-                answers[idx] = checked ? checked.value : '';
+                isManual = true;
+                hasManualEssay = true;
             }
-        });
-    }
+        }
+
+        let displayStudent = studentAns === 'true' ? 'صح' : (studentAns === 'false' ? 'خطأ' : (studentAns || 'لم تتم الإجابة'));
+        let displayCorrect = correctAns === 'true' ? 'صح' : (correctAns === 'false' ? 'خطأ' : correctAns);
+
+        let badgeHtml = isManual
+            ? `<span style="background:#fff3e0; color:#e65100; padding:3px 10px; border-radius:8px; font-size:12px; font-weight:800;">بانتظار المراجعة</span>`
+            : (isCorrect
+                ? `<span style="background:#e8f5e9; color:#2e7d32; padding:3px 10px; border-radius:8px; font-size:12px; font-weight:800;"><i class="fas fa-check"></i> إجابة صحيحة</span>`
+                : `<span style="background:#ffebee; color:#c62828; padding:3px 10px; border-radius:8px; font-size:12px; font-weight:800;"><i class="fas fa-times"></i> إجابة خاطئة</span>`);
+
+        breakdownHtml += `
+            <div style="background:#fff; padding:15px; border-radius:12px; margin-bottom:12px; border-right:4px solid ${isManual ? '#ff9800' : (isCorrect ? '#4caf50' : '#f44336')}; box-shadow:0 3px 10px rgba(0,0,0,0.04);">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+                    <div style="font-weight:800; color:#132644; font-size:15px;">${idx + 1}. ${qText}</div>
+                    ${badgeHtml}
+                </div>
+                <div style="font-size:14px; color:#5a6c82; margin-bottom:4px;"><b>إجابتك:</b> <span style="color:${isManual ? '#e65100' : (isCorrect ? '#2e7d32' : '#c62828')}; font-weight:700;">${displayStudent}</span></div>
+                ${(!isManual && !isCorrect && displayCorrect) ? `<div style="font-size:14px; color:#12b8c5; font-weight:800;"><b>الإجابة الصحيحة:</b> ${displayCorrect}</div>` : ''}
+            </div>
+        `;
+    });
+
+    let safeTotal = totalQuestions > 0 ? totalQuestions : 1;
+    let gradeText = `${correctCount}/${safeTotal}`;
+    let percentage = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+    let statusText = hasManualEssay ? "بانتظار مراجعة المقالي" : "تم التصحيح تلقائياً";
 
     let submission = {
         code: user.code,
         name: user.name,
         examTitle: title,
         date: new Date().toLocaleDateString('ar-EG'),
-        status: "قيد الانتظار",
+        status: statusText,
+        grade: gradeText,
         answers: answers
     };
 
-    if (window.fsData) {
-        window.fsData.addSubmission(submission);
+    if (window.fsData && window.fsData.addSubmission) {
+        try { await window.fsData.addSubmission(submission); } catch (e) { }
     }
 
     let subs = JSON.parse(localStorage.getItem('spedia_submissions') || '[]');
     let existsIndex = subs.findIndex(s => s.code === user.code && s.examTitle === title);
-    if (existsIndex >= 0) {
-        subs.splice(existsIndex, 1);
-    }
+    if (existsIndex >= 0) subs.splice(existsIndex, 1);
     subs.push(submission);
     localStorage.setItem('spedia_submissions', JSON.stringify(subs));
 
-    alert('تم إنهاء الاختبار وإرساله بنجاح! يتم تصحيحه الآن من قبل المعلم. 🎓');
-    closeQuizSystem();
-    if (window.location.pathname.includes('grade.html') || window.location.pathname.includes('explore.html')) {
-        setTimeout(() => window.location.reload(), 500);
+    // Save result automatically
+    let newResult = {
+        code: user.code,
+        examTitle: title,
+        grade: gradeText,
+        percentage: percentage,
+        date: new Date().toLocaleDateString('ar-EG')
+    };
+    let results = JSON.parse(localStorage.getItem('spedia_results') || '[]');
+    let resIdx = results.findIndex(r => r.code === user.code && r.examTitle === title);
+    if (resIdx >= 0) results[resIdx] = newResult;
+    else results.push(newResult);
+    localStorage.setItem('spedia_results', JSON.stringify(results));
+
+    if (window.fsData && window.fsData.addResult) {
+        try { await window.fsData.addResult(newResult); } catch (e) { }
+    }
+
+    // Show immediate auto-graded result inside the modal
+    let modalBody = document.getElementById('quiz-modal-body');
+    let modalFooter = document.getElementById('quiz-modal-footer');
+    let statusColor = percentage >= 75 ? '#4caf50' : (percentage >= 50 ? '#ff9800' : '#f44336');
+    let encouragement = percentage >= 85 ? 'أداء ممتاز! استمر في التفوق 🌟' : (percentage >= 60 ? 'أداء جيد جداً! 👏' : 'تحتاج لمزيد من المراجعة، بالتوفيق! 💪');
+
+    if (modalBody && modalFooter) {
+        modalBody.innerHTML = `
+            <div style="background:#fff; padding:22px 18px; border-radius:18px; text-align:center; margin-bottom:18px; box-shadow:0 8px 25px rgba(0,0,0,0.06);">
+                <div style="width:70px; height:70px; border-radius:50%; background:${statusColor}1a; color:${statusColor}; display:flex; align-items:center; justify-content:center; font-size:32px; margin:0 auto 12px;">
+                    <i class="fas ${percentage >= 50 ? 'fa-trophy' : 'fa-book-open'}"></i>
+                </div>
+                <h3 style="margin:0 0 6px; font-size:22px; font-weight:900; color:#132644;">تم التصحيح التلقائي بنجاح!</h3>
+                <p style="margin:0 0 15px; color:#5a6c82; font-weight:700; font-size:15px;">${encouragement}</p>
+                <div style="display:flex; justify-content:center; gap:15px; flex-wrap:wrap;">
+                    <div style="background:#f4f7fa; padding:12px 22px; border-radius:14px;">
+                        <div style="font-size:13px; color:#6a7c92; font-weight:700;">الدرجة</div>
+                        <div style="font-size:26px; font-weight:900; color:${statusColor};">${gradeText}</div>
+                    </div>
+                    <div style="background:#f4f7fa; padding:12px 22px; border-radius:14px;">
+                        <div style="font-size:13px; color:#6a7c92; font-weight:700;">النسبة المئوية</div>
+                        <div style="font-size:26px; font-weight:900; color:#12b8c5;">${percentage}%</div>
+                    </div>
+                </div>
+                ${hasManualEssay ? '<p style="margin-top:12px; font-size:13px; color:#e65100; font-weight:700;">ملاحظة: يحتوي الاختبار على أسئلة مقالية سيتم مراجعتها من المعلم.</p>' : ''}
+            </div>
+            <h4 style="margin:0 0 12px; font-size:16px; font-weight:900; color:#132644;">تفاصيل الإجابات:</h4>
+            ${breakdownHtml}
+        `;
+        modalFooter.innerHTML = `
+            <button onclick="closeQuizSystem(); if(window.loadStudentData){ let u = JSON.parse(localStorage.getItem('spedia_currentUser')); if(u) window.loadStudentData(u); } if(window.location.pathname.includes('grade.html') || window.location.pathname.includes('explore.html')){ window.location.reload(); }" class="btn-primary" style="background:linear-gradient(135deg, #12b8c5, #1e3c72); width:100%; max-width:100%; font-size:18px; padding:14px; margin:0;">إغلاق وحفظ النتيجة <i class="fas fa-check-circle"></i></button>
+        `;
+    } else {
+        alert(`تم إنهاء الاختبار وتصحيحه تلقائياً! نتيجتك: ${gradeText} (${percentage}%)`);
+        closeQuizSystem();
+        if (window.loadStudentData) window.loadStudentData(user);
     }
 }
 
