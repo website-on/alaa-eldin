@@ -798,11 +798,17 @@ window.submitExam = async function (title) {
 
     let allExams = [];
     if (window.fsData && window.fsData.getAllExams) {
-        try { allExams = await window.fsData.getAllExams(); localStorage.setItem('spedia_exams', JSON.stringify(allExams)); }
+        try { allExams = await window.fsData.getAllExams(); }
         catch (e) { console.warn("Failed fetching exams", e); }
     }
-    if (!allExams.length) {
-        allExams = JSON.parse(localStorage.getItem('spedia_exams') || '[]');
+    let localExamsList = JSON.parse(localStorage.getItem('spedia_exams') || '[]');
+    localExamsList.forEach(le => {
+        if (!allExams.find(fe => (fe.id && le.id && String(fe.id) === String(le.id)) || fe.title === le.title)) {
+            allExams.push(le);
+        }
+    });
+    if (allExams.length) {
+        localStorage.setItem('spedia_exams', JSON.stringify(allExams));
     }
 
     let currentExam = allExams.find(ex => ex.title === title);
@@ -1105,29 +1111,53 @@ window.loadStudentData = async function (user) {
 
     const cCode = localStorage.getItem('spedia_country') || 'EG';
 
-    let exams = [];
-    if (window.fsData) {
-        try { exams = await window.fsData.getAllExams(); localStorage.setItem('spedia_exams', JSON.stringify(exams)); } catch (e) { }
+    let fsExams = [];
+    if (window.fsData && window.fsData.getAllExams) {
+        try { fsExams = await window.fsData.getAllExams(); } catch (e) { }
     }
-    if (!exams || !exams.length) {
-        exams = JSON.parse(localStorage.getItem('spedia_exams') || '[]');
+    let localExams = JSON.parse(localStorage.getItem('spedia_exams') || '[]');
+    let exams = [...fsExams];
+    localExams.forEach(le => {
+        if (!exams.find(fe => (fe.id && le.id && String(fe.id) === String(le.id)) || fe.title === le.title)) {
+            exams.push(le);
+        }
+    });
+    if (exams.length) {
+        localStorage.setItem('spedia_exams', JSON.stringify(exams));
     }
 
-    let myExams = exams.filter(ex => String(ex.grade) === String(user.grade));
+    let myExams = exams.filter(ex => String(ex.grade) === String(user.grade) || String(ex.grade) === 'ALL');
+    let homeAlertEl = document.getElementById('dash-home-alerts');
+    if (homeAlertEl) {
+        if (myExams.length) {
+            homeAlertEl.innerHTML = `
+                <div style="background:#fff; border-right:5px solid #12b8c5; border-radius:15px; padding:18px; box-shadow:0 8px 20px rgba(0,0,0,0.05); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+                    <div>
+                        <div style="font-weight:900; color:#121e33; font-size:17px; margin-bottom:4px;">لديك ${myExams.length} ${myExams.length === 1 ? 'امتحان متاح' : 'امتحانات متاحة'} الآن! 📝</div>
+                        <div style="color:#6a7c92; font-size:14px; font-weight:600;">اضغط لعرض الامتحانات والبدء بالحل فوراً.</div>
+                    </div>
+                    <button type="button" class="btn-primary" style="padding:10px 18px !important; font-size:14px !important; margin:0;" onclick="showDashTab('dash-required', document.querySelector('[onclick*=\\'dash-required\\']'))">عرض الامتحانات</button>
+                </div>
+            `;
+        } else {
+            homeAlertEl.innerHTML = '<p style="color:#6a7c92; font-weight:bold;">لا توجد تنبيهات جديدة من الإدارة حالياً.</p>';
+        }
+    }
+
     let listExams = document.getElementById('student-exams');
     if (listExams) {
         if (myExams.length) {
             listExams.innerHTML = myExams.map(ex => `
                 <div class="subject-mini-card animate-on-scroll" style="animation-delay:0.1s; border:1px solid #eee; border-radius:15px; margin-bottom:15px; background:#fff;">
                     <div class="icon-box" style="background:linear-gradient(135deg, #f44336, #ff1744);color:#fff; padding:15px; border-radius:15px;"><i class="fas fa-file-signature"></i></div>
-                    <div class="info" style="padding:0 15px; flex:1;">
+                    <div class="info" style="padding:0 15px; flex:1; min-width:0;">
                         <h4 style="margin-bottom:5px; font-weight:800;">${ex.title}</h4>
-                        <div style="display:flex; gap:10px; margin-top:5px;">
+                        <div style="display:flex; gap:10px; margin-top:5px; flex-wrap:wrap;">
                             <span style="font-size:12px; background:#e8fbff; color:var(--primary-color); padding:3px 10px; border-radius:10px; font-weight:bold;">${ex.typeName || 'امتحان'}</span>
-                            <span style="font-size:12px; color:#6a7c92; font-weight:700;"><i class="fas fa-clock"></i> وقت الحل: ${ex.durationMinutes} دقيقة</span>
+                            <span style="font-size:12px; color:#6a7c92; font-weight:700;"><i class="fas fa-clock"></i> وقت الحل: ${ex.durationMinutes || 60} دقيقة</span>
                         </div>
                     </div>
-                    <button class="btn-icon" style="margin-left:15px; background:#e8f5e9; color:#4caf50; border:none;" onclick="window.submitExam(this.dataset.title)" data-title="${ex.title.replace(/"/g, '&quot;')}"><i class="fas fa-play"></i></button>
+                    <button class="btn-icon exam-start-btn" style="margin-left:15px; background:#e8f5e9; color:#4caf50; border:none; flex-shrink:0;" onclick="window.submitExam(this.dataset.title)" data-title="${ex.title.replace(/"/g, '&quot;')}"><i class="fas fa-play"></i></button>
                 </div>
             `).join('');
         } else {
@@ -1290,10 +1320,15 @@ window.loadStudentData = async function (user) {
 
 window.showDashTab = function (tabId, el) {
     document.querySelectorAll('.dash-tab-section').forEach(t => t.style.display = 'none');
-    document.getElementById(tabId).style.display = 'block';
+    const targetTab = document.getElementById(tabId);
+    if (targetTab) targetTab.style.display = 'block';
     if (el) {
         document.querySelectorAll('.sidebar-menu li').forEach(li => li.classList.remove('active'));
-        el.parentElement.classList.add('active');
+        if (el.parentElement) el.parentElement.classList.add('active');
+    }
+    if (window.innerWidth <= 991) {
+        const sidebar = document.getElementById('sidebar');
+        if (sidebar) sidebar.classList.remove('open');
     }
 }
 

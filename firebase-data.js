@@ -75,7 +75,7 @@ window.fsData = {
     },
     getAllExams: async () => {
         const snap = await getDocs(collection(db, "exams"));
-        return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        return snap.docs.map(doc => ({ fsId: doc.id, id: doc.id, ...doc.data() }));
     },
 
     // SUBMISSIONS

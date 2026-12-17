@@ -24,6 +24,64 @@
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
             border-right-color: var(--primary-color);
         }
+
+        @media (max-width: 768px) {
+            .welcome-banner h2 {
+                font-size: 22px !important;
+                line-height: 1.4 !important;
+            }
+
+            .welcome-banner p {
+                font-size: 14px !important;
+                margin-bottom: 16px !important;
+            }
+
+            .welcome-banner .btn-primary {
+                font-size: 14px !important;
+                padding: 10px 16px !important;
+                width: 100%;
+                max-width: 100%;
+            }
+
+            .section-title {
+                font-size: 18px !important;
+                margin-bottom: 14px !important;
+            }
+
+            .subject-mini-card {
+                padding: 12px !important;
+                gap: 10px !important;
+            }
+
+            .subject-mini-card .icon-box {
+                padding: 11px !important;
+                font-size: 16px !important;
+            }
+
+            .subject-mini-card .info {
+                padding: 0 6px !important;
+            }
+
+            .subject-mini-card .info h4 {
+                font-size: 15px !important;
+            }
+
+            .exam-start-btn {
+                margin-left: 0 !important;
+                width: 40px !important;
+                height: 40px !important;
+            }
+
+            #student-results > div {
+                padding: 14px !important;
+                gap: 12px !important;
+            }
+
+            #student-results > div > i {
+                font-size: 24px !important;
+                padding: 10px !important;
+            }
+        }
     </style>
 </head>
 
@@ -138,7 +196,9 @@
                         <div class="column">
                             <h3 class="section-title"><i class="fas fa-bell" style="color:var(--primary-color);"></i>
                                 آخر التنبيهات</h3>
-                            <p style="color:#6a7c92; font-weight:bold;">لا توجد تنبيهات جديدة من الإدارة حالياً.</p>
+                            <div id="dash-home-alerts">
+                                <p style="color:#6a7c92; font-weight:bold;">لا توجد تنبيهات جديدة من الإدارة حالياً.</p>
+                            </div>
                         </div>
 
                     </div>

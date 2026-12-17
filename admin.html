@@ -767,9 +767,13 @@
             let allCreatedExams = [];
             if (window.fsData && window.fsData.getAllExams) {
                 try { allCreatedExams = await window.fsData.getAllExams(); } catch (e) { }
-            } else {
-                allCreatedExams = JSON.parse(localStorage.getItem('spedia_exams') || '[]');
             }
+            let localCreatedExams = JSON.parse(localStorage.getItem('spedia_exams') || '[]');
+            localCreatedExams.forEach(le => {
+                if (!allCreatedExams.find(fe => (fe.id && le.id && String(fe.id) === String(le.id)) || fe.title === le.title)) {
+                    allCreatedExams.push(le);
+                }
+            });
             const tExamsManager = document.getElementById('table-exams-manager');
             if (tExamsManager) {
                 let ths = `<th>الصف</th><th>العنوان</th>`;
@@ -1267,12 +1271,16 @@
                     typeName: tName,
                     questionsList: qs
                 };
-                if (window.fsData) await window.fsData.addExam(exam);
-                else {
-                    let ex = JSON.parse(localStorage.getItem('spedia_exams') || '[]');
-                    ex.push(exam);
-                    localStorage.setItem('spedia_exams', JSON.stringify(ex));
+                if (window.fsData && window.fsData.addExam) {
+                    try {
+                        await window.fsData.addExam(exam);
+                    } catch (fsErr) {
+                        console.warn("Firestore addExam failed, saved locally:", fsErr);
+                    }
                 }
+                let ex = JSON.parse(localStorage.getItem('spedia_exams') || '[]');
+                ex.push(exam);
+                localStorage.setItem('spedia_exams', JSON.stringify(ex));
                 alert('تم نشر الامتحان بنجاح!');
                 e.target.reset();
                 document.getElementById('dynamic-questions-container').innerHTML = '';
@@ -1291,9 +1299,13 @@
             let allExams = [];
             if (window.fsData && window.fsData.getAllExams) {
                 try { allExams = await window.fsData.getAllExams(); } catch (e) { }
-            } else {
-                allExams = JSON.parse(localStorage.getItem('spedia_exams') || '[]');
             }
+            let localExams = JSON.parse(localStorage.getItem('spedia_exams') || '[]');
+            localExams.forEach(le => {
+                if (!allExams.find(fe => (fe.id && le.id && String(fe.id) === String(le.id)) || fe.title === le.title)) {
+                    allExams.push(le);
+                }
+            });
             let originalExam = allExams.find(e => e.title === title);
             let qList = (originalExam && originalExam.questionsList) ? originalExam.questionsList : [];
 
